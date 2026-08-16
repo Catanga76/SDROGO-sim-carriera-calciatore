@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sim Carriera Calciatore</title>
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #060913;
+            --card-bg: rgba(15, 23, 42, 0.75);
+            --card-border: rgba(255, 255, 255, 0.12);
+            --accent: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.4);
+            --gold: #f59e0b;
+            --gold-glow: rgba(245, 158, 11, 0.4);
+            --text: #f8fafc;
+            --subtext: #94a3b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #060913 70%);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container { width: 100%; max-width: 1100px; }
+        .container-game { display: grid; grid-template-columns: 1fr; gap: 20px; }
+        @media (min-width: 850px) { .container-game { grid-template-columns: 1fr 1fr; } }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        }
+
+        h1, h2, h3 { 
+            font-family: 'Teko', sans-serif; 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            margin-top: 0; 
+            margin-bottom: 10px;
+        }
+
+        h1 { font-size: 2.8em; line-height: 0.9; text-align: center; }
+        h2 { font-size: 2em; line-height: 1; }
+        h3 { font-size: 1.5em; color: var(--subtext); }
+
+        .creator-tag {
+            text-align: center; font-size: 0.85em; color: var(--gold);
+            letter-spacing: 2px; text-transform: uppercase; font-weight: 800;
+            margin-bottom: 20px; text-shadow: 0 0 10px var(--gold-glow);
+        }
+
+        .form-group { margin-bottom: 16px; }
+        label { display: block; margin-bottom: 6px; color: var(--subtext); font-size: 0.8em; font-weight: 700; text-transform: uppercase; }
+        
+        input, select {
+            width: 100%; padding: 12px 14px; border-radius: 10px;
+            border: 1px solid var(--card-border); background: rgba(6, 9, 19, 0.6);
+            color: white; font-size: 0.95em; outline: none; transition: all 0.3s;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white; border: none; padding: 14px; width: 100%;
+            border-radius: 12px; font-size: 1em; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 1px;
+            cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 4px 20px var(--accent-glow); margin-bottom: 10px;
+        }
+
+        .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4); }
+        .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 20px var(--gold-glow); }
+        .btn-red { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4); }
+
+        .team-option {
+            background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);
+            border-radius: 12px; padding: 12px; margin-bottom: 10px; cursor: pointer; transition: 0.2s;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .team-option:hover, .team-option.selected { border-color: var(--accent); background: rgba(16, 185, 129, 0.1); }
+
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+            background: rgba(6, 9, 19, 0.5); padding: 14px; border-radius: 14px;
+            border: 1px solid var(--card-border); margin-bottom: 15px;
+        }
+
+        .stat-item { display: flex; flex-direction: column; }
+        .stat-label { font-size: 0.7em; color: var(--subtext); text-transform: uppercase; font-weight: 700; }
+        .stat-val { font-size: 1.2em; font-weight: 800; color: var(--gold); }
+
+        .log-box {
+            background: rgba(6, 9, 19, 0.8); border-radius: 10px;
+            border: 1px solid var(--card-border); padding: 10px; height: 110px;
+            overflow-y: auto; font-size: 0.8em; color: var(--subtext); margin-bottom: 15px; font-family: monospace;
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+        th, td { padding: 8px; text-align: center; border-bottom: 1px solid var(--card-border); }
+        th { color: var(--subtext); background: rgba(6, 9, 19, 0.6); font-weight: 700; text-transform: uppercase; font-size: 0.7em; }
+        .highlight-team { background: rgba(16, 185, 129, 0.25) !important; font-weight: bold; color: #34d399; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(6, 9, 19, 0.9); backdrop-filter: blur(10px);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+
+        .modal-content {
+            background: #0f172a; border: 1px solid var(--card-border);
+            width: 90%; max-width: 500px; border-radius: 20px; padding: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8); position: relative;
+        }
+
+        .badge { padding: 3px 8px; border-radius: 6px; font-size: 0.7em; font-weight: 800; text-transform: uppercase; }
+        .badge-youth { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.4); }
+        .badge-pro { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+        
+        .badge-ucl { background: rgba(0, 20, 137, 0.5); color: #60a5fa; border: 1px solid #3b82f6; }
+        .badge-uel { background: rgba(245, 158, 11, 0.3); color: #f59e0b; border: 1px solid #f59e0b; }
+        .badge-uecl { background: rgba(16, 185, 129, 0.3); color: #10b981; border: 1px solid #10b981; }
+        
+        .tier-badge { font-size: 0.75em; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+        .tier-a { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+        .tier-b { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid #3b82f6; }
+        .tier-c { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+
+        .bar-container {
+            width: 100%; height: 28px; background: #000000;
+            border-radius: 6px; display: flex; position: relative;
+            overflow: hidden; border: 2px solid var(--card-border); margin-bottom: 15px;
+        }
+
+        .bar-segment { height: 100%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75em; }
+        .bar-black { width: 30%; background: #000000; color: transparent; }
+        .bar-white { width: 16%; background: #ffffff; color: #000000; }
+        .bar-green { width: 8%; background: #10b981; color: #ffffff; text-shadow: 0 0 4px rgba(0,0,0,0.8); }
+
+        .bar-pointer {
+            position: absolute; top: 0; left: 0%; width: 4px; height: 100%;
+            background: #f59e0b; box-shadow: 0 0 8px #f59e0b; z-index: 5;
+        }
+
+        .scoreboard {
+            background: rgba(6, 9, 19, 0.8); border: 1px solid var(--card-border);
+            border-radius: 12px; padding: 15px; text-align: center; margin-bottom: 15px;
+        }
+        .match-teams { font-size: 1.1em; font-weight: 800; margin-bottom: 5px; }
+        .match-score { font-size: 2.2em; font-weight: 800; color: var(--gold); font-family: 'Teko', sans-serif; letter-spacing: 2px; }
+        .match-timer { font-size: 0.9em; color: var(--accent); font-weight: bold; }
+
+        .award-card {
+            background: rgba(245, 158, 11, 0.1); border: 1px solid var(--gold);
+            padding: 10px 14px; border-radius: 10px; margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .award-title { font-size: 0.8em; color: var(--gold); font-weight: bold; text-transform: uppercase; }
+        .award-winner { font-size: 1em; font-weight: 800; color: #ffffff; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- SCHERMATA INIZIALE -->
+    <div class="card" id="setup-screen" style="max-width: 550px; margin: 0 auto;">
+        <h1>SIM CARRIERA CALCIATORE</h1>
+        <div class="creator-tag">CREATED BY CATANGA76</div>
+        
+        <div class="form-group">
+            <label>Nome e Cognome</label>
+            <input type="text" id="player-name" value="Mario Rossi">
+        </div>
+
+        <div class="form-group">
+            <label>Ruolo</label>
+            <select id="player-role">
+                <option value="ATT">Attaccante (ATT)</option>
+                <option value="COC">Centrocampista (COC)</option>
+                <option value="DC">Difensore (DC)</option>
+            </select>
+        </div>
+
+        <h3>Offerte Proposte (Iscrizione Giovanili):</h3>
+        <p style="font-size:0.75em; color:var(--subtext); margin-top:-5px; margin-bottom:12px;">I club di Serie B e C offrono contratti facilmente. Trovare un club di Serie A da giovanissimo è un evento raro!</p>
+        <div id="team-offers"></div>
+
+        <button class="btn" onclick="startGame()">Inizia Carriera</button>
+    </div>
+
+    <!-- DASHBOARD DI GIOCO -->
+    <div class="container-game" id="game-screen" style="display: none;">
+        
+        <!-- PANNELLO GIOCATORE -->
+        <div class="card">
+            <h2 id="disp-name">Mario Rossi</h2>
+            <p style="margin-top:-10px; display:flex; gap:8px; align-items:center;">
+                <span class="badge badge-youth" id="disp-status-badge">Settore Giovanile</span>
+                <span class="badge" id="disp-comp-badge" style="display:none;">-</span>
+                <span style="color:var(--subtext); font-size:0.85em; font-weight: bold;" id="disp-role">ATT</span>
+            </p>
+            
+            <div class="stats-grid">
+                <div class="stat-item"><span class="stat-label">Età</span><span class="stat-val" id="disp-age">14</span></div>
+                <div class="stat-item"><span class="stat-label">Overall (OVR)</span><span class="stat-val" id="disp-ovr">50.00</span></div>
+                <div class="stat-item"><span class="stat-label">Club</span><span class="stat-val" id="disp-club">-</span></div>
+                <div class="stat-item"><span class="stat-label">Lega</span><span class="stat-val" id="disp-league">-</span></div>
+                <div class="stat-item"><span class="stat-label">Gol Stagione</span><span class="stat-val" id="disp-goals">0</span></div>
+                <div class="stat-item"><span class="stat-label">Assist Stagione</span><span class="stat-val" id="disp-assists">0</span></div>
+                <div class="stat-item"><span class="stat-label">Giornata</span><span class="stat-val" id="disp-matchday">1/38</span></div>
+                <div class="stat-item"><span class="stat-label">Stagione</span><span class="stat-val" id="disp-season">1</span></div>
+            </div>
+
+            <div class="log-box" id="log"></div>
+
+            <h3>Azioni Giornata</h3>
+            <button class="btn btn-blue" id="btn-train" onclick="openTrainingModal()">1. Allenati (+0.10 / +0.30 OVR)</button>
+            <button class="btn" id="btn-match" onclick="openMatchModal()">2. Gioca Partita</button>
+        </div>
+
+        <!-- CLASSIFICA -->
+        <div class="card">
+            <h2>Classifica Campionato</h2>
+            <div style="max-height: 380px; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr><th>Pos</th><th>Squadra</th><th>PT</th><th>V</th><th>P</th><th>S</th><th>DR</th></tr>
+                    </thead>
+                    <tbody id="standings-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- MODAL SIMULAZIONE PARTITA -->
+<div class="modal-overlay" id="match-modal">
+    <div class="modal-content">
+        <h2>Simulazione Partita</h2>
+        
+        <div id="sim-setup">
+            <div class="form-group">
+                <label>Seleziona Velocità Simulazione</label>
+                <select id="sim-speed">
+                    <option value="200">Lenta (Telecronaca dettagliata)</option>
+                    <option value="80" selected>Normale</option>
+                    <option value="15">Veloce</option>
+                    <option value="0">Istantanea</option>
+                </select>
+            </div>
+            <button class="btn btn-gold" onclick="startMatchSimulation()">Avvia Simulazione Match</button>
+        </div>
+
+        <div id="sim-live" style="display:none;">
+            <div class="scoreboard">
+                <div class="match-teams" id="match-teams-label">Squadra A vs Squadra B</div>
+                <div class="match-score" id="match-score-label">0 - 0</div>
+                <div class="match-timer" id="match-time-label">0'</div>
+            </div>
+
+            <div class="log-box" id="match-log" style="height: 150px;"></div>
+
+            <button class="btn" id="btn-close-match" style="display:none;" onclick="finishMatch()">Continua</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ALLENAMENTO -->
+<div class="modal-overlay" id="train-modal">
+    <div class="modal-content">
+        <h2>Sessione Allenamento</h2>
+        <p style="font-size:0.8em; color:var(--subtext); margin-top:-8px; margin-bottom:12px;">Ferma la barra veloce sulla zona 3x per il massimo miglioramento!</p>
+        
+        <div class="bar-container">
+            <div class="bar-segment bar-black"></div>
+            <div class="bar-segment bar-white">1x</div>
+            <div class="bar-segment bar-green">3x</div>
+            <div class="bar-segment bar-white">1x</div>
+            <div class="bar-segment bar-black"></div>
+            <div class="bar-pointer" id="t-pointer"></div>
+        </div>
+
+        <button class="btn btn-gold" id="btn-stop-train" onclick="stopTrainingBar()">STOP</button>
+        <button class="btn" id="btn-close-train" style="display:none;" onclick="closeTrainingModal()">Continua</button>
+    </div>
+</div>
+
+<!-- MODAL RECAP FINE STAGIONE -->
+<div class="modal-overlay" id="recap-modal">
+    <div class="modal-content">
+        <h2>Recap Stagione <span id="recap-season-num">1</span></h2>
+        
+        <div class="stats-grid">
+            <div class="stat-item"><span class="stat-label">Gol Stagione</span><span class="stat-val" id="recap-season-goals">0</span></div>
+            <div class="stat-item"><span class="stat-label">Assist Stagione</span><span class="stat-val" id="recap-season-assists">0</span></div>
+            <div class="stat-item"><span class="stat-label">OVR Finale</span><span class="stat-val" id="recap-ovr">50.00</span></div>
+            <div class="stat-item"><span class="stat-label">Posizione</span><span class="stat-val" id="recap-pos">1°</span></div>
+        </div>
+
+        <p id="recap-comp-qualified" style="color:var(--gold); font-weight:bold; text-align:center; font-size:0.9em;"></p>
+
+        <button class="btn btn-gold" onclick="askShowAwards()">Assegnazione Premi Individuali</button>
+    </div>
+</div>
+
+<!-- MODAL PREMI DOMANDA SHOW -->
+<div class="modal-overlay" id="awards-ask-modal">
+    <div class="modal-content" style="text-align: center;">
+        <h2>Cerimonia Premi Individuali</h2>
+        <p style="color:var(--subtext); font-size:0.9em; margin-bottom:20px;">
+            Vuoi mostrare lo show dei premi individuali animato ad uno ad uno oppure vedere direttamente l'elenco dei vincitori?
+        </p>
+        <button class="btn btn-gold" onclick="startAwardsShow(true)">SI (Guarda la Cerimonia)</button>
+        <button class="btn btn-blue" onclick="startAwardsShow(false)">NO (Vedi Elenco Completo)</button>
+    </div>
+</div>
+
+<!-- MODAL SHOW ANIMATO PREMI -->
+<div class="modal-overlay" id="awards-show-modal">
+    <div class="modal-content" style="text-align: center;">
+        <h2 id="show-award-title" style="color:var(--gold);">PREMIO INDIVIDUALE</h2>
+        <div style="font-size:3em; margin:15px 0;">🏆</div>
+        <p id="show-award-text" style="font-size:1.1em; line-height:1.4; min-height:60px; font-weight:600;"></p>
+        <button class="btn" id="btn-next-award" onclick="nextAwardStep()">Avanti</button>
+    </div>
+</div>
+
+<!-- MODAL ELENCO PREMI RAPIDO -->
+<div class="modal-overlay" id="awards-list-modal">
+    <div class="modal-content">
+        <h2>Vincitori Premi Stagione</h2>
+        <div id="awards-list-container" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px;"></div>
+        <button class="btn" onclick="proceedToMarket()">Vai al Calcio Mercato</button>
+    </div>
+</div>
+
+<!-- MODAL CALCIO MERCATO -->
+<div class="modal-overlay" id="market-modal">
+    <div class="modal-content">
+        <h2>Calcio Mercato</h2>
+        <div id="market-offers-container"></div>
+    </div>
+</div>
+
+<script>
+    const bLeagues = {
+        // Italia
+        "Serie A (Italia)": { tier: "A", teams: ["Inter", "Juventus", "Milan", "Atalanta", "Roma", "Lazio", "Napoli", "Fiorentina"] },
+        "Serie B (Italia)": { tier: "B", teams: ["Parma", "Palermo", "Cremonese", "Venezia", "Sampdoria", "Bari", "Catanzaro", "Modena"] },
+        "Serie C (Italia)": { tier: "C", teams: ["Vicenza", "Padova", "Catania", "Benevento", "Avellino", "Pescara", "Triestina", "Torres"] },
+        
+        // Inghilterra
+        "Premier League": { tier: "A", teams: ["Man City", "Arsenal", "Liverpool", "Aston Villa", "Tottenham", "Chelsea", "Man Utd", "Newcastle"] },
+        "Championship": { tier: "B", teams: ["Leicester", "Leeds", "Southampton", "Ipswich", "West Brom", "Norwich", "Hull City", "Coventry"] },
+        "League One": { tier: "C", teams: ["Portsmouth", "Derby County", "Bolton", "Peterborough", "Barnsley", "Oxford Utd", "Blackpool", "Reading"] },
+
+        // Spagna
+        "La Liga": { tier: "A", teams: ["Real Madrid", "Barcelona", "Atletico Madrid", "Girona", "Athletic Bilbao", "Real Sociedad", "Betis", "Villarreal"] },
+        "La Liga 2": { tier: "B", teams: ["Espanyol", "Valladolid", "Eibar", "Leganes", "Elche", "Racing Santander", "Levante", "Sporting Gijon"] },
+        "Primera RFEF": { tier: "C", teams: ["Deportivo La Coruna", "Castellon", "Cordoba", "Ibiza", "Malaga", "Recreativo", "Ponferradina", "Gimnastic"] }
+    };
+
+    // Nomi fittizi per campioni esterni
+    const topBotPlayers = ["Mbappé", "Haaland", "Bellingham", "Vinicius Jr", "Kane", "De Bruyne", "Salah", "Lautaro Martinez", "Yamal", "Rodri"];
+    const npcsList = ["Gomez", "Silva", "Muller", "Torres", "Rossi", "Smith", "Johnson", "Vargas", "Schmidt", "Dubois"];
+
+    let player = {
+        name: "", role: "ATT", age: 14, ovr: 50.00, club: "", leagueKey: "",
+        isYouth: true, goalsSeason: 0, assistsSeason: 0, goalsTotal: 0, assistsTotal: 0,
+        season: 1, matchday: 1, trainedThisWeek: false, euroComp: "nessuna"
+    };
+
+    let selectedOffer = null;
+    let standings = [];
+    let trainAnimFrame = null;
+    let pointerPos = 0;
+    let pointerDirection = 1;
+    let pointerSpeed = 2.5;
+
+    let currentOpponent = "";
+    let homeGoals = 0;
+    let awayGoals = 0;
+
+    let seasonAwards = [];
+    let currentAwardIndex = 0;
+
+    function getRandomLeagueByTier(desiredTier) {
+        let keys = Object.keys(bLeagues).filter(k => bLeagues[k].tier === desiredTier);
+        return keys[Math.floor(Math.random() * keys.length)];
+    }
+
+    function initOffers() {
+        const container = document.getElementById("team-offers");
+        container.innerHTML = "";
+        let initialOffers = [];
+
+        for (let i = 0; i < 3; i++) {
+            let rand = Math.random();
+            let selectedTier = "C";
+            if (rand < 0.05) selectedTier = "A";       
+            else if (rand < 0.55) selectedTier = "B";  
+            else selectedTier = "C";                   
+
+            let leagueKey = getRandomLeagueByTier(selectedTier);
+            let teamsList = bLeagues[leagueKey].teams;
+            let team = teamsList[Math.floor(Math.random() * teamsList.length)];
+
+            initialOffers.push({ league: leagueKey, team: team, tier: selectedTier });
+        }
+
+        initialOffers.forEach((offer, idx) => {
+            let div = document.createElement("div");
+            div.className = `team-option ${idx === 0 ? 'selected' : ''}`;
+            div.onclick = () => {
+                document.querySelectorAll('.team-option').forEach(el => el.classList.remove('selected'));
+                div.classList.add('selected');
+                selectedOffer = offer;
+            };
+            
+            let badgeClass = offer.tier === 'A' ? 'tier-a' : (offer.tier === 'B' ? 'tier-b' : 'tier-c');
+            div.innerHTML = `
+                <div>
+                    <b>Giovanili ${offer.team}</b> <br>
+                    <small style="color:var(--subtext);">${offer.league}</small>
+                </div>
+                <span class="tier-badge ${badgeClass}">Serie ${offer.tier}</span>
+            `;
+            container.appendChild(div);
+        });
+        selectedOffer = initialOffers[0];
+    }
+
+    window.onload = initOffers;
+
+    function startGame() {
+        player.name = document.getElementById("player-name").value || "Mario Rossi";
+        player.role = document.getElementById("player-role").value;
+        player.club = selectedOffer.team;
+        player.leagueKey = selectedOffer.league;
+
+        initLeague();
+
+        document.getElementById("setup-screen").style.display = "none";
+        document.getElementById("game-screen").style.display = "grid";
+        
+        updateUI();
+        logMessage(`Carriera iniziata nelle Giovanili del ${player.club}!`);
+    }
+
+    function initLeague() {
+        const teams = bLeagues[player.leagueKey].teams;
+        standings = teams.map(team => ({
+            name: team, pts: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0
+        }));
+    }
+
+    /* ALLENAMENTO */
+    function openTrainingModal() {
+        if (player.trainedThisWeek) return;
+        document.getElementById("btn-stop-train").style.display = "block";
+        document.getElementById("btn-close-train").style.display = "none";
+        document.getElementById("train-modal").style.display = "flex";
+        pointerPos = 0;
+        pointerDirection = 1;
+        animateTrainingBar();
+    }
+
+    function animateTrainingBar() {
+        pointerPos += pointerSpeed * pointerDirection;
+        if (pointerPos >= 100) { pointerPos = 100; pointerDirection = -1; }
+        else if (pointerPos <= 0) { pointerPos = 0; pointerDirection = 1; }
+
+        document.getElementById("t-pointer").style.left = `${pointerPos}%`;
+        trainAnimFrame = requestAnimationFrame(animateTrainingBar);
+    }
+
+    function stopTrainingBar() {
+        cancelAnimationFrame(trainAnimFrame);
+        document.getElementById("btn-stop-train").style.display = "none";
+
+        let gain = 0;
+        if (pointerPos >= 46 && pointerPos <= 54) {
+            gain = 0.30;
+            logMessage(`🎯 SUPER ALLENAMENTO! Impatto eccellente! OVR +0.30 (3x)!`);
+        } else if ((pointerPos >= 30 && pointerPos < 46) || (pointerPos > 54 && pointerPos <= 70)) {
+            gain = 0.10;
+            logMessage(`⚽ Buon allenamento. OVR +0.10 (1x).`);
+        } else {
+            gain = 0.00;
+            logMessage(`❌ Fuori zona! L'overall non sale (+0 OVR).`);
+        }
+
+        player.ovr = Math.min(99, player.ovr + gain);
+        player.trainedThisWeek = true;
+        document.getElementById("btn-train").disabled = true;
+        document.getElementById("btn-close-train").style.display = "block";
+        updateUI();
+    }
+
+    function closeTrainingModal() {
+        document.getElementById("train-modal").style.display = "none";
+    }
+
+    /* SIMULAZIONE PARTITA */
+    function openMatchModal() {
+        let otherTeams = bLeagues[player.leagueKey].teams.filter(t => t !== player.club);
+        currentOpponent = otherTeams[(player.matchday - 1) % otherTeams.length];
+
+        document.getElementById("sim-setup").style.display = "block";
+        document.getElementById("sim-live").style.display = "none";
+        document.getElementById("match-modal").style.display = "flex";
+    }
+
+    async function startMatchSimulation() {
+        let speed = parseInt(document.getElementById("sim-speed").value);
+        document.getElementById("sim-setup").style.display = "none";
+        document.getElementById("sim-live").style.display = "block";
+        document.getElementById("btn-close-match").style.display = "none";
+
+        document.getElementById("match-teams-label").innerText = `${player.club} vs ${currentOpponent}`;
+        document.getElementById("match-score-label").innerText = "0 - 0";
+        document.getElementById("match-log").innerHTML = "";
+
+        homeGoals = 0;
+        awayGoals = 0;
+        let pGoals = 0;
+        let pAssists = 0;
+
+        let ovrFactor = (player.ovr - 45) / 100;
+
+        if (speed === 0) {
+            for (let min = 1; min <= 90; min++) {
+                if (Math.random() < 0.03) homeGoals++;
+                if (Math.random() < 0.03) awayGoals++;
+            }
+            if (Math.random() < (0.2 + ovrFactor)) pGoals++;
+            if (Math.random() < (0.15 + ovrFactor)) pAssists++;
+            if (pGoals > homeGoals) homeGoals = pGoals;
+
+            document.getElementById("match-score-label").innerText = `${homeGoals} - ${awayGoals}`;
+            document.getElementById("match-time-label").innerText = "90' - FINALE";
+            
+            let matchLog = document.getElementById("match-log");
+            if (pGoals > 0) matchLog.innerHTML += `<p style="color:var(--gold);">> ⚽ GOL! Hai segnato! (${pGoals})</p>`;
+            if (pAssists > 0) matchLog.innerHTML += `<p style="color:var(--accent);">> 🅰️ ASSIST! Hai servito un compagno! (${pAssists})</p>`;
+            matchLog.innerHTML += `<p>> Partita terminata col punteggio di ${homeGoals}-${awayGoals}</p>`;
+
+            player.goalsSeason += pGoals;
+            player.assistsSeason += pAssists;
+            document.getElementById("btn-close-match").style.display = "block";
+            return;
+        }
+
+        for (let min = 1; min <= 90; min++) {
+            document.getElementById("match-time-label").innerText = `${min}'`;
+            
+            if (Math.random() < 0.025) {
+                homeGoals++;
+                document.getElementById("match-score-label").innerText = `${homeGoals} - ${awayGoals}`;
+                let matchLog = document.getElementById("match-log");
+                
+                if (Math.random() < (0.3 + ovrFactor) && pGoals === 0) {
+                    pGoals++;
+                    player.goalsSeason++;
+                    matchLog.innerHTML = `<p style="color:var(--gold);">> ${min}' ⚽ GOL! Grande tiro di ${player.name}!</p>` + matchLog.innerHTML;
+                } else if (Math.random() < (0.2 + ovrFactor) && pAssists === 0) {
+                    pAssists++;
+                    player.assistsSeason++;
+                    matchLog.innerHTML = `<p style="color:var(--accent);">> ${min}' 🅰️ ASSIST! Passaggio vincente di ${player.name}!</p>` + matchLog.innerHTML;
+                } else {
+                    matchLog.innerHTML = `<p>> ${min}' ⚽ Gol per il ${player.club}!</p>` + matchLog.innerHTML;
+                }
+            }
+
+            if (Math.random() < 0.025) {
+                awayGoals++;
+                document.getElementById("match-score-label").innerText = `${homeGoals} - ${awayGoals}`;
+                let matchLog = document.getElementById("match-log");
+                matchLog.innerHTML = `<p style="color:#ef4444;">> ${min}' ⚽ Gol di ${currentOpponent}.</p>` + matchLog.innerHTML;
+            }
+
+            await new Promise(resolve => setTimeout(resolve, speed));
+        }
+
+        document.getElementById("match-time-label").innerText = "90' - FINALE";
+        let matchLog = document.getElementById("match-log");
+        matchLog.innerHTML = `<p style="font-weight:bold; color:var(--gold);">> Fischio finale! ${player.club} ${homeGoals} - ${awayGoals} ${currentOpponent}</p>` + matchLog.innerHTML;
+        document.getElementById("btn-close-match").style.display = "block";
+    }
+
+    function finishMatch() {
+        document.getElementById("match-modal").style.display = "none";
+
+        let myTeam = standings.find(t => t.name === player.club);
+        let oppTeam = standings.find(t => t.name === currentOpponent);
+
+        if (myTeam && oppTeam) {
+            myTeam.gf += homeGoals; myTeam.ga += awayGoals;
+            oppTeam.gf += awayGoals; oppTeam.ga += homeGoals;
+
+            if (homeGoals > awayGoals) { myTeam.pts += 3; myTeam.won++; oppTeam.lost++; }
+            else if (awayGoals > homeGoals) { oppTeam.pts += 3; oppTeam.won++; myTeam.lost++; }
+            else { myTeam.pts += 1; oppTeam.pts += 1; myTeam.drawn++; oppTeam.drawn++; }
+        }
+
+        simulateRestOfLeague();
+        player.matchday++;
+        player.trainedThisWeek = false;
+        document.getElementById("btn-train").disabled = false;
+
+        let maxMatchdays = (bLeagues[player.leagueKey].teams.length - 1) * 2;
+        if (player.matchday > maxMatchdays) showSeasonRecap();
+        else updateUI();
+    }
+
+    function simulateRestOfLeague() {
+        for (let i = 0; i < standings.length; i += 2) {
+            let t1 = standings[i], t2 = standings[i+1];
+            if (t1.name === player.club || t2.name === player.club) continue;
+
+            let g1 = Math.floor(Math.random() * 3);
+            let g2 = Math.floor(Math.random() * 3);
+            t1.gf += g1; t1.ga += g2; t2.gf += g2; t2.ga += g1;
+            if (g1 > g2) { t1.pts += 3; t1.won++; t2.lost++; }
+            else if (g2 > g1) { t2.pts += 3; t2.won++; t1.lost++; }
+            else { t1.pts += 1; t2.pts += 1; t1.drawn++; t2.drawn++; }
+        }
+        standings.sort((a, b) => (b.pts !== a.pts) ? b.pts - a.pts : (b.gf - b.ga) - (a.gf - a.ga));
+    }
+
+    function showSeasonRecap() {
+        let pos = standings.findIndex(t => t.name === player.club) + 1;
+        document.getElementById("recap-season-num").innerText = player.season;
+        document.getElementById("recap-season-goals").innerText = player.goalsSeason;
+        document.getElementById("recap-season-assists").innerText = player.assistsSeason;
+        document.getElementById("recap-ovr").innerText = player.ovr.toFixed(2);
+        document.getElementById("recap-pos").innerText = `${pos}°`;
+
+        let currentTier = bLeagues[player.leagueKey].tier;
+        let qualText = "";
+
+        if (!player.isYouth && currentTier === "A") {
+            if (pos <= 4) { player.euroComp = "Champions League"; qualText = "🏆 Qualificato in CHAMPIONS LEAGUE!"; }
+            else if (pos <= 6) { player.euroComp = "Europa League"; qualText = "🟠 Qualificato in EUROPA LEAGUE!"; }
+            else if (pos === 7) { player.euroComp = "Conference League"; qualText = "🟢 Qualificato in CONFERENCE LEAGUE!"; }
+            else { player.euroComp = "Nessuna"; qualText = "Nessuna qualificazione europea ottenuta."; }
+        } else {
+            player.euroComp = "Nessuna";
+            qualText = "Solo la Serie A/Prime Divisioni giocano Coppe Europee.";
+        }
+
+        document.getElementById("recap-comp-qualified").innerText = qualText;
+        document.getElementById("recap-modal").style.display = "flex";
+    }
+
+    /* GESTIONE PREMI INDIVIDUALI */
+    function calculateAwards() {
+        seasonAwards = [];
+        let tier = bLeagues[player.leagueKey].tier;
+        let pos = standings.findIndex(t => t.name === player.club) + 1;
+
+        // Capocannoniere Campionato
+        let npcCapocannoniere = npcsList[Math.floor(Math.random() * npcsList.length)];
+        let npcGol = 15 + Math.floor(Math.random() * 12);
+        let capocannoniereWinner = (player.goalsSeason >= npcGol) ? player.name : `${npcCapocannoniere} (${npcGol} gol)`;
+        seasonAwards.push({ title: `Capocannoniere - ${player.leagueKey}`, winner: capocannoniereWinner });
+
+        // Miglior Giocatore Campionato
+        let playerScore = (player.goalsSeason * 2) + (player.assistsSeason * 1.5) + (player.ovr / 5) + (pos === 1 ? 15 : 0);
+        let npcBestScore = 40 + Math.random() * 30;
+        let bestPlayerWinner = (playerScore > npcBestScore) ? player.name : `${npcsList[Math.floor(Math.random() * npcsList.length)]}`;
+        seasonAwards.push({ title: `Miglior Giocatore - ${player.leagueKey}`, winner: bestPlayerWinner });
+
+        // Miglior Giovane (Under 21)
+        if (player.age <= 21) {
+            let youngScore = playerScore + (21 - player.age) * 2;
+            let winnerYoung = (youngScore > 35) ? player.name : `${npcsList[Math.floor(Math.random() * npcsList.length)]}`;
+            seasonAwards.push({ title: `Miglior Giovane dell'Anno`, winner: winnerYoung });
+        } else {
+            seasonAwards.push({ title: `Miglior Giovane dell'Anno`, winner: `${npcsList[Math.floor(Math.random() * npcsList.length)]}` });
+        }
+
+        // Premio di Ruolo
+        if (player.role === "ATT") {
+            let winnerATT = (player.goalsSeason > 18) ? player.name : `${npcsList[Math.floor(Math.random() * npcsList.length)]}`;
+            seasonAwards.push({ title: `Miglior Attaccante della Lega`, winner: winnerATT });
+        } else if (player.role === "COC") {
+            let winnerCOC = (player.assistsSeason > 10 || player.goalsSeason > 10) ? player.name : `${npcsList[Math.floor(Math.random() * npcsList.length)]}`;
+            seasonAwards.push({ title: `Miglior Centrocampista della Lega`, winner: winnerCOC });
+        } else {
+            let winnerDC = (player.ovr > 75 && pos <= 3) ? player.name : `${npcsList[Math.floor(Math.random() * npcsList.length)]}`;
+            seasonAwards.push({ title: `Miglior Difensore della Lega`, winner: winnerDC });
+        }
+
+        // Scarpa d'Oro (Difficoltà basata su Tier)
+        let goldShoeMult = tier === "A" ? 2.0 : (tier === "B" ? 1.5 : 1.0);
+        let playerPoints = player.goalsSeason * goldShoeMult;
+        let topNpcPoints = 50 + Math.random() * 15;
+        let winnerShoe = (playerPoints > topNpcPoints) ? player.name : `${topBotPlayers[Math.floor(Math.random() * topBotPlayers.length)]}`;
+        seasonAwards.push({ title: `Scarpa d'Oro Europea`, winner: winnerShoe });
+
+        // PALLONE D'ORO (Impossibile in Serie B/C, serve Serie A + OVR Alto + Molti Gol)
+        let ballonDorWinner = "";
+        if (tier === "A" && player.ovr >= 82 && player.goalsSeason >= 25 && pos <= 2) {
+            ballonDorWinner = player.name;
+        } else {
+            ballonDorWinner = topBotPlayers[Math.floor(Math.random() * topBotPlayers.length)];
+        }
+        seasonAwards.push({ title: `PALLONE D'ORO`, winner: ballonDorWinner });
+    }
+
+    function askShowAwards() {
+        document.getElementById("recap-modal").style.display = "none";
+        calculateAwards();
+        document.getElementById("awards-ask-modal").style.display = "flex";
+    }
+
+    function startAwardsShow(interactive) {
+        document.getElementById("awards-ask-modal").style.display = "none";
+        if (interactive) {
+            currentAwardIndex = 0;
+            document.getElementById("awards-show-modal").style.display = "flex";
+            updateAwardShowStep();
+        } else {
+            let container = document.getElementById("awards-list-container");
+            container.innerHTML = "";
+            seasonAwards.forEach(a => {
+                let div = document.createElement("div");
+                div.className = "award-card";
+                div.innerHTML = `
+                    <span class="award-title">${a.title}</span>
+                    <span class="award-winner">${a.winner}</span>
+                `;
+                container.appendChild(div);
+            });
+            document.getElementById("awards-list-modal").style.display = "flex";
+        }
+    }
+
+    function updateAwardShowStep() {
+        let award = seasonAwards[currentAwardIndex];
+        document.getElementById("show-award-title").innerText = award.title;
+        document.getElementById("show-award-text").innerHTML = `Il premio per <span style="color:var(--gold);">${award.title}</span> viene assegnato a... <br><br><span style="font-size:1.5em; font-weight:800; color:#ffffff;">${award.winner}</span>`;
+        
+        if (currentAwardIndex === seasonAwards.length - 1) {
+            document.getElementById("btn-next-award").innerText = "Termina Cerimonia";
+        } else {
+            document.getElementById("btn-next-award").innerText = "Prossimo Premio";
+        }
+    }
+
+    function nextAwardStep() {
+        if (currentAwardIndex < seasonAwards.length - 1) {
+            currentAwardIndex++;
+            updateAwardShowStep();
+        } else {
+            document.getElementById("awards-show-modal").style.display = "none";
+            startAwardsShow(false); // Mostra elenco recap
+        }
+    }
+
+    function proceedToMarket() {
+        document.getElementById("awards-list-modal").style.display = "none";
+        const container = document.getElementById("market-offers-container");
+        container.innerHTML = "";
+
+        let stayDiv = document.createElement("div");
+        stayDiv.className = "team-option";
+        stayDiv.innerHTML = `<div><b>Rimani al ${player.club}</b><br><small style="color:var(--subtext);">Continua la tua avventura</small></div>`;
+        stayDiv.onclick = () => confirmTransfer(player.club, player.leagueKey);
+        container.appendChild(stayDiv);
+
+        document.getElementById("market-modal").style.display = "flex";
+    }
+
+    function confirmTransfer(newClub, newLeague) {
+        document.getElementById("market-modal").style.display = "none";
+        player.club = newClub;
+        player.leagueKey = newLeague;
+        
+        player.age++;
+        player.season++;
+        player.matchday = 1;
+        player.goalsSeason = 0;
+        player.assistsSeason = 0;
+
+        if (player.age >= 16 && player.isYouth) {
+            player.isYouth = false;
+            logMessage(`🎉 PROMOSSO IN PRIMA SQUADRA!`);
+        }
+
+        initLeague();
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById("disp-name").innerText = player.name;
+        document.getElementById("disp-role").innerText = player.role;
+        document.getElementById("disp-age").innerText = player.age;
+        document.getElementById("disp-ovr").innerText = player.ovr.toFixed(2);
+        document.getElementById("disp-club").innerText = player.club;
+        document.getElementById("disp-league").innerText = player.leagueKey;
+        document.getElementById("disp-goals").innerText = player.goalsSeason;
+        document.getElementById("disp-assists").innerText = player.assistsSeason;
+        document.getElementById("disp-season").innerText = player.season;
+
+        const badge = document.getElementById("disp-status-badge");
+        const compBadge = document.getElementById("disp-comp-badge");
+
+        if (player.isYouth) {
+            badge.className = "badge badge-youth";
+            badge.innerText = "Settore Giovanile";
+            compBadge.style.display = "none";
+        } else {
+            badge.className = "badge badge-pro";
+            badge.innerText = "Prima Squadra";
+            
+            if (player.euroComp !== "Nessuna" && player.euroComp !== "nessuna") {
+                compBadge.style.display = "inline-block";
+                compBadge.innerText = player.euroComp;
+                if (player.euroComp === "Champions League") compBadge.className = "badge badge-ucl";
+                else if (player.euroComp === "Europa League") compBadge.className = "badge badge-uel";
+                else compBadge.className = "badge badge-uecl";
+            } else {
+                compBadge.style.display = "none";
+            }
+        }
+
+        let maxMatchdays = (bLeagues[player.leagueKey].teams.length - 1) * 2;
+        document.getElementById("disp-matchday").innerText = `${player.matchday}/${maxMatchdays}`;
+        renderStandings();
+    }
+
+    function renderStandings() {
+        const tbody = document.getElementById("standings-body");
+        tbody.innerHTML = "";
+        standings.forEach((team, index) => {
+            let row = document.createElement("tr");
+            if (team.name === player.club) row.className = "highlight-team";
+            let dr = team.gf - team.ga;
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td style="text-align:left;">${team.name}</td>
+                <td><b>${team.pts}</b></td><td>${team.won}</td><td>${team.drawn}</td><td>${team.lost}</td>
+                <td>${dr > 0 ? '+' + dr : dr}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function logMessage(msg) {
+        const log = document.getElementById("log");
+        log.innerHTML = `<p style="margin:4px 0;">> ${msg}</p>` + log.innerHTML;
+    }
+</script>
+
+</body>
+</html>
